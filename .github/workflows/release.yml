@@ -135,5 +135,6 @@ jobs:
 
           npx commit-and-tag-version $VERSION_ARGS
 
-          git push
-          git push --tags
+          # One atomic push: a tag pushed separately right after its commit can be
+          # rejected with "missing necessary objects" (json-schema v0.4.8).
+          git push --atomic --follow-tags origin "HEAD:$DEFAULT_BRANCH"
