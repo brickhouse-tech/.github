@@ -14,18 +14,33 @@ on:
         type: string
         default: ''
     secrets:
+      APP_CLIENT_ID:
+        description: GitHub App client ID. When set, an App token replaces GH_TOKEN.
+        required: false
+      APP_PRIVATE_KEY:
+        description: GitHub App private key, paired with APP_CLIENT_ID.
+        required: false
       GH_TOKEN:
         description: 'GitHub token with push access for tags'
-        required: true
+        required: false
 
 jobs:
   tag-release:
     runs-on: ubuntu-latest
+    env:
+      APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
     steps:
+      - name: Mint GitHub App token
+        id: app
+        if: env.APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ env.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: actions/checkout@v4
         with:
           # important, must be defined on checkout to kick publish
-          token: ${{ secrets.GH_TOKEN }}
+          token: ${{ steps.app.outputs.token || secrets.GH_TOKEN }}
           # Full history needed for conventional-changelog to detect breaking changes
           fetch-depth: 0
 
