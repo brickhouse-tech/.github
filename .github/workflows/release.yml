@@ -13,8 +13,13 @@ on:
         required: false
         type: string
         default: ''
+      go-from-mise:
+        description: 'Install the Go version pinned in mise.toml before releasing.'
+        required: false
+        type: boolean
+        default: false
       go-from-prototools:
-        description: 'Install the Go version pinned in .prototools before releasing.'
+        description: 'Deprecated: use go-from-mise. Removed once callers have migrated.'
         required: false
         type: boolean
         default: false
@@ -70,12 +75,16 @@ jobs:
           node-version: ${{ inputs.node-version-file == '' && inputs.node-version || '' }}
           node-version-file: ${{ inputs.node-version-file }}
 
+      - name: Read Go version from mise.toml
+        if: inputs.go-from-mise
+        run: echo "GO_VERSION=$(grep -E '^go[[:space:]]*=' mise.toml | grep -o '"[^"]*"' | tr -d '"')" >> "$GITHUB_ENV"
+
       - name: Read Go version from .prototools
-        if: inputs.go-from-prototools
+        if: inputs.go-from-prototools && !inputs.go-from-mise
         run: echo "GO_VERSION=$(grep '^go' .prototools | grep -o '".*"' | tr -d '"')" >> "$GITHUB_ENV"
 
       - name: Use Go
-        if: inputs.go-from-prototools
+        if: inputs.go-from-mise || inputs.go-from-prototools
         uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
